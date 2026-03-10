@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏥 中医门诊管理系统</title>
+    <style>
+        :root {
+            --primary: #2c5530;
+            --primary-light: #4a7c59;
+            --primary-dark: #1a3a1f;
+            --accent: #c9a961;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --text-light: #718096;
+            --border: #e2e8f0;
+            --success: #48bb78;
+            --warning: #ed8936;
+            --danger: #f56565;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+        
+        /* 登录页面 */
+        .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); }
+        .login-card { background: white; border-radius: 20px; padding: 50px; width: 100%; max-width: 420px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
+        .login-logo { text-align: center; margin-bottom: 30px; }
+        .login-logo h1 { color: var(--primary); font-size: 2em; margin-bottom: 10px; }
+        .login-logo p { color: var(--text-light); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--text); font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 15px; border: 2px solid var(--border); border-radius: 10px; font-size: 1em; transition: border-color 0.3s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary-light); }
+        .btn { padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer; font-size: 1em; font-weight: 500; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(44,85,48,0.3); }
+        .btn-secondary { background: var(--bg); color: var(--text); border: 2px solid var(--border); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 0.85em; }
+        
+        /* 主界面 */
+        .main-app { display: none; }
+        .header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .header h1 { font-size: 1.6em; display: flex; align-items: center; gap: 10px; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-avatar { width: 40px; height: 40px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .nav { display: flex; background: white; padding: 0 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .nav-item { padding: 18px 25px; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.3s; color: var(--text-light); font-weight: 500; }
+        .nav-item:hover { color: var(--primary); background: #f0f4f0; }
+        .nav-item.active { color: var(--primary); border-bottom-color: var(--primary); background: #f0f4f0; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 30px; }
+        .panel { display: none; }
+        .panel.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .card { background: var(--card-bg); border-radius: 15px; padding: 25px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid var(--border); }
+        .card-header h3 { color: var(--primary); font-size: 1.3em; display: flex; align-items: center; gap: 10px; }
+        
+        .table { width: 100%; border-collapse: collapse; }
+        .table th { background: #f8faf8; color: var(--primary); padding: 15px; text-align: left; font-weight: 600; border-bottom: 2px solid var(--primary-light); }
+        .table td { padding: 15px; border-bottom: 1px solid var(--border); }
+        .table tr:hover { background: #f8faf8; }
+        
+        .tag { padding: 5px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 500; }
+        .tag-success { background: #d4edda; color: #155724; }
+        .tag-warning { background: #fff3cd; color: #856404; }
+        .tag-info { background: #d1ecf1; color: #0c5460; }
+        
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        
+        .stat-card { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; padding: 25px; border-radius: 15px; text-align: center; }
+        .stat-card .num { font-size: 2.5em; font-weight: bold; margin-bottom: 5px; }
+        .stat-card .label { opacity: 0.9; font-size: 0.95em; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 20px; padding: 30px; width: 100%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid var(--border); }
+        .modal-header h3 { color: var(--primary); }
+        .close-btn { background: none; border: none; font-size: 1.5em; cursor: pointer; color: var(--text-light); }
+        
+        .herb-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
+        .herb-card { background: #f8faf8; border: 1px solid var(--border); border-radius: 10px; padding: 15px; cursor: pointer; transition: all 0.3s; }
+        .herb-card:hover { border-color: var(--primary-light); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .herb-card h4 { color: var(--primary); margin-bottom: 8px; }
+        .herb-card p { font-size: 0.9em; color: var(--text-light); }
+        
+        .prescription-box { background: #fffbf0; border: 2px solid var(--accent); border-radius: 10px; padding: 20px; margin: 15px 0; }
+        .prescription-box h4 { color: #8b6914; margin-bottom: 10px; }
+        
+        .tcm-section { margin: 20px 0; }
+        .tcm-section h4 { color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        
+        textarea { resize: vertical; min-height: 80px; }
+        
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-light); }
+        .empty-state .icon { font-size: 4em; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div id="loginPage" class="login-page">
+        <div class="login-card">
+            <div class="login-logo">
+                <h1>🏥 中医门诊管理系统</h1>
+                <p>传承中医智慧 · 守护健康生活</p>
+            </div>
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="username" placeholder="admin 或 doctor">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="password" placeholder="123456">
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="login()">🔐 登录</button>
+            <p style="text-align:center;margin-top:20px;color:var(--text-light);font-size:0.9em">
+                默认用户：admin/123456 或 doctor/123456
+            </p>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div id="mainApp" class="main-app">
+        <div class="header">
+            <h1>🏥 中医门诊管理系统</h1>
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">A</div>
+                <span id="userName">Admin</span>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">退出</button>
+            </div>
+        </div>
+        <div class="nav">
+            <div class="nav-item active" onclick="showPanel('dashboard')">📊 工作台</div>
+            <div class="nav-item" onclick="showPanel('register')">📋 挂号登记</div>
+            <div class="nav-item" onclick="showPanel('patients')">👥 患者管理</div>
+            <div class="nav-item" onclick="showPanel('records')">📝 病例管理</div>
+            <div class="nav-item" onclick="showPanel('prescriptions')">💊 方剂库</div>
+            <div class="nav-item" onclick="showPanel('settings')">⚙️ 设置</div>
+        </div>
+        <div class="container">
+            <!-- 工作台 -->
+            <div id="dashboard" class="panel active">
+                <div class="grid-4">
+                    <div class="stat-card">
+                        <div class="num" id="statPatients">0</div>
+                        <div class="label">总患者数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="num" id="statToday">0</div>
+                        <div class="label">今日挂号</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="num" id="statRecords">0</div>
+                        <div class="label">病例总数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="num" id="statPrescriptions">0</div>
+                        <div class="label">方剂数量</div>
+                    </div>
+                </div>
+                <div class="card" style="margin-top:25px">
+                    <div class="card-header">
+                        <h3>📅 今日概览</h3>
+                    </div>
+                    <div id="todayList"></div>
+                </div>
+            </div>
+
+            <!-- 挂号登记 -->
+            <div id="register" class="panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>📋 新患者挂号</h3>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>患者姓名 *</label>
+                            <input type="text" id="regName">
+                        </div>
+                        <div class="form-group">
+                            <label>性别</label>
+                            <select id="regGender">
+                                <option value="男">男</option>
+                                <option value="女">女</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>年龄</label>
+                            <input type="number" id="regAge">
+                        </div>
+                        <div class="form-group">
+                            <label>联系电话</label>
+                            <input type="tel" id="regPhone">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>主诉症状</label>
+                        <textarea id="regSymptom" rows="2"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="registerPatient()">✅ 完成挂号</button>
+                </div>
+            </div>
+
+            <!-- 患者管理 -->
+            <div id="patients" class="panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>👥 患者列表</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showPanel('register')">➕ 新挂号</button>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr><th>挂号单号</th><th>姓名</th><th>性别</th><th>年龄</th><th>电话</th><th>主诉</th><th>日期</th><th>操作</th></tr>
+                        </thead>
+                        <tbody id="patientList"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 病例管理 -->
+            <div id="records" class="panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>📝 病例列表</h3>
+                        <button class="btn btn-primary btn-sm" onclick="openRecordModal()">➕ 新建病例</button>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr><th>病例号</th><th>患者</th><th>诊断</th><th>方剂</th><th>日期</th><th>操作</th></tr>
+                        </thead>
+                        <tbody id="recordList"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 方剂库 -->
+            <div id="prescriptions" class="panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>💊 方剂库</h3>
+                        <button class="btn btn-primary btn-sm" onclick="openPrescriptionModal()">➕ 新增方剂</button>
+                    </div>
+                    <div class="herb-list" id="prescriptionList"></div>
+                </div>
+            </div>
+
+            <!-- 设置 -->
+            <div id="settings" class="panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>⚙️ 系统设置</h3>
+                    </div>
+                    <div class="form-group">
+                        <label>诊所名称</label>
+                        <input type="text" id="clinicName" value="仁心堂中医诊所">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveSettings()">💾 保存设置</button>
+                    <button class="btn btn-danger" onclick="clearAllData()">🗑️ 清空所有数据</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 病例弹窗 -->
+    <div id="recordModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📝 新建/编辑病例</h3>
+                <button class="close-btn" onclick="closeModal('recordModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>选择患者</label>
+                <select id="recordPatient"></select>
+            </div>
+            <div class="tcm-section">
+                <h4>🔍 四诊信息</h4>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>望诊</label>
+                        <textarea id="tcmWang" rows="2" placeholder="神色、形态、舌象等"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>闻诊</label>
+                        <textarea id="tcmWen" rows="2" placeholder="声音、气味等"></textarea>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>问诊</label>
+                        <textarea id="tcmWen2" rows="2" placeholder="主诉、现病史、既往史等"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>切诊</label>
+                        <textarea id="tcmQie" rows="2" placeholder="脉象、按诊等"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="tcm-section">
+                <h4>📋 辨证论治</h4>
+                <div class="form-group">
+                    <label>辨证</label>
+                    <input type="text" id="tcmDiagnosis" placeholder="如：脾虚湿盛、肝郁气滞等">
+                </div>
+                <div class="form-group">
+                    <label>治法</label>
+                    <input type="text" id="tcmTreatment" placeholder="如：健脾祛湿、疏肝理气等">
+                </div>
+            </div>
+            <div class="tcm-section">
+                <h4>💊 处方用药</h4>
+                <select id="tcmPrescription" onchange="loadPrescription(this.value)">
+                    <option value="">-- 选择经典方剂 --</option>
+                </select>
+                <div class="form-group" style="margin-top:10px">
+                    <label>方药组成</label>
+                    <textarea id="tcmHerbs" rows="3" placeholder="如：党参 15g、白术 12g、茯苓 15g..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>医嘱</label>
+                    <textarea id="tcmAdvice" rows="2" placeholder="煎服方法、注意事项等"></textarea>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveRecord()">💾 保存病例</button>
+        </div>
+    </div>
+
+    <!-- 方剂弹窗 -->
+    <div id="prescriptionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>💊 新增/编辑方剂</h3>
+                <button class="close-btn" onclick="closeModal('prescriptionModal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>方剂名称 *</label>
+                <input type="text" id="prescName" placeholder="如：四君子汤">
+            </div>
+            <div class="form-group">
+                <label>出处</label>
+                <input type="text" id="prescSource" placeholder="如：《太平惠民和剂局方》">
+            </div>
+            <div class="form-group">
+                <label>组成</label>
+                <textarea id="prescComposition" rows="3" placeholder="如：党参 15g、白术 12g、茯苓 15g、甘草 6g"></textarea>
+            </div>
+            <div class="form-group">
+                <label>功效</label>
+                <textarea id="prescEffect" rows="2" placeholder="如：益气健脾"></textarea>
+            </div>
+            <div class="form-group">
+                <label>主治</label>
+                <textarea id="prescIndication" rows="2" placeholder="如：脾胃气虚证"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="savePrescription()">💾 保存方剂</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== 用户系统 ==========
+        const users = [
+            { username: 'admin', password: '123456', name: '管理员', role: 'admin' },
+            { username: 'doctor', password: '123456', name: '张医师', role: 'doctor' }
+        ];
+        let currentUser = null;
+
+        function login() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            const user = users.find(x => x.username === u && x.password === p);
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('tcm_user', JSON.stringify(user));
+                showMainApp();
+            } else {
+                alert('❌ 用户名或密码错误');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('tcm_user');
+            location.reload();
+        }
+
+        function showMainApp() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('userAvatar').textContent = currentUser.name[0];
+            document.getElementById('userName').textContent = currentUser.name;
+            initApp();
+        }
+
+        // ========== 数据管理 ==========
+        let patients = JSON.parse(localStorage.getItem('tcm_patients')) || [];
+        let records = JSON.parse(localStorage.getItem('tcm_records')) || [];
+        let prescriptions = JSON.parse(localStorage.getItem('tcm_prescriptions')) || [];
+
+        // 初始化经典方剂
+        const classicPrescriptions = [
+            { id: 'p1', name: '四君子汤', source: '《太平惠民和剂局方》', composition: '党参 15g、白术 12g、茯苓 15g、甘草 6g', effect: '益气健脾', indication: '脾胃气虚证，面色萎白，语声低微，气短乏力，食少便溏' },
+            { id: 'p2', name: '四物汤', source: '《太平惠民和剂局方》', composition: '熟地 15g、当归 12g、白芍 12g、川芎 9g', effect: '补血调血', indication: '营血虚滞证，头晕目眩，心悸失眠，面色无华，月经不调' },
+            { id: 'p3', name: '六味地黄丸', source: '《小儿药证直诀》', composition: '熟地 24g、山茱萸 12g、山药 12g、泽泻 9g、丹皮 9g、茯苓 9g', effect: '滋阴补肾', indication: '肾阴虚证，腰膝酸软，头晕目眩，耳鸣耳聋，盗汗遗精' },
+            { id: 'p4', name: '小柴胡汤', source: '《伤寒论》', composition: '柴胡 12g、黄芩 9g、人参 9g、半夏 9g、甘草 6g、生姜 9g、大枣 4 枚', effect: '和解少阳', indication: '少阳证，寒热往来，胸胁苦满，默默不欲饮食，心烦喜呕' },
+            { id: 'p5', name: '桂枝汤', source: '《伤寒论》', composition: '桂枝 9g、白芍 9g、甘草 6g、生姜 9g、大枣 3 枚', effect: '解肌发表，调和营卫', indication: '外感风寒表虚证，头痛发热，汗出恶风，鼻鸣干呕' },
+            { id: 'p6', name: '麻黄汤', source: '《伤寒论》', composition: '麻黄 9g、桂枝 6g、杏仁 9g、甘草 3g', effect: '发汗解表，宣肺平喘', indication: '外感风寒表实证，恶寒发热，头痛身疼，无汗而喘' },
+            { id: 'p7', name: '补中益气汤', source: '《脾胃论》', composition: '黄芪 18g、党参 12g、白术 12g、当归 9g、陈皮 6g、升麻 6g、柴胡 6g、甘草 6g', effect: '补中益气，升阳举陷', indication: '脾胃气虚证，少气懒言，体倦肢软，面色萎白，脱肛子宫脱垂' },
+            { id: 'p8', name: '逍遥散', source: '《太平惠民和剂局方》', composition: '柴胡 9g、当归 9g、白芍 9g、白术 9g、茯苓 9g、甘草 6g、薄荷 3g、生姜 3 片', effect: '疏肝解郁，健脾养血', indication: '肝郁血虚脾弱证，两胁作痛，头痛目眩，神疲食少，月经不调' }
+        ];
+
+        function saveData() {
+            localStorage.setItem('tcm_patients', JSON.stringify(patients));
+            localStorage.setItem('tcm_records', JSON.stringify(records));
+            localStorage.setItem('tcm_prescriptions', JSON.stringify(prescriptions));
+        }
+
+        function initApp() {
+            if (prescriptions.length === 0) {
+                prescriptions = classicPrescriptions.map(p => ({ ...p, id: 'p' + Date.now() + Math.random() }));
+                saveData();
+            }
+            updateStats();
+            renderPatients();
+            renderRecords();
+            renderPrescriptions();
+        }
+
+        function showPanel(id) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+            if (id === 'dashboard') updateStats();
+            if (id === 'patients') renderPatients();
+            if (id === 'records') renderRecords();
+            if (id === 'prescriptions') renderPrescriptions();
+        }
+
+        // ========== 挂号功能 ==========
+        function registerPatient() {
+            const p = {
+                id: 'REG' + Date.now(),
+                name: document.getElementById('regName').value,
+                gender: document.getElementById('regGender').value,
+                age: document.getElementById('regAge').value,
+                phone: document.getElementById('regPhone').value,
+                symptom: document.getElementById('regSymptom').value,
+                date: new Date().toLocaleDateString('zh-CN'),
+                status: '待诊'
+            };
+            if (!p.name) { alert('请输入姓名'); return; }
+            patients.push(p);
+            saveData();
+            alert('✅ 挂号成功！\n挂号单号：' + p.id);
+            document.getElementById('regName').value = '';
+            document.getElementById('regAge').value = '';
+            document.getElementById('regPhone').value = '';
+            document.getElementById('regSymptom').value = '';
+            updateStats();
+        }
+
+        function renderPatients() {
+            document.getElementById('patientList').innerHTML = patients.map(p => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${p.name}</td>
+                    <td>${p.gender}</td>
+                    <td>${p.age}</td>
+                    <td>${p.phone}</td>
+                    <td>${p.symptom}</td>
+                    <td>${p.date}</td>
+                    <td><button class="btn btn-primary btn-sm" onclick="createRecord('${p.id}')">📝 建病例</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // ========== 病例功能 ==========
+        let editingRecordId = null;
+
+        function openRecordModal(id = null) {
+            editingRecordId = id;
+            const select = document.getElementById('recordPatient');
+            select.innerHTML = patients.map(p => `<option value="${p.name}">${p.name} (${p.id})</option>`).join('');
+            
+            const prescSelect = document.getElementById('tcmPrescription');
+            prescSelect.innerHTML = '<option value="">-- 选择经典方剂 --</option>' + prescriptions.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            
+            if (id) {
+                const r = records.find(x => x.id === id);
+                document.getElementById('recordPatient').value = r.patient;
+                document.getElementById('tcmWang').value = r.wang || '';
+                document.getElementById('tcmWen').value = r.wen || '';
+                document.getElementById('tcmWen2').value = r.wen2 || '';
+                document.getElementById('tcmQie').value = r.qie || '';
+                document.getElementById('tcmDiagnosis').value = r.diagnosis || '';
+                document.getElementById('tcmTreatment').value = r.treatment || '';
+                document.getElementById('tcmHerbs').value = r.herbs || '';
+                document.getElementById('tcmAdvice').value = r.advice || '';
+            } else {
+                document.querySelectorAll('#recordModal input, #recordModal textarea').forEach(el => {
+                    if (el.id !== 'recordPatient') el.value = '';
+                });
+            }
+            document.getElementById('recordModal').classList.add('show');
+        }
+
+        function createRecord(patientId) {
+            openRecordModal();
+            document.getElementById('recordPatient').value = patients.find(p => p.id === patientId)?.name || '';
+        }
+
+        function loadPrescription(id) {
+            const p = prescriptions.find(x => x.id === id);
+            if (p) {
+                document.getElementById('tcmHerbs').value = p.composition;
+            }
+        }
+
+        function saveRecord() {
+            const r = {
+                id: editingRecordId || 'REC' + Date.now(),
+                patient: document.getElementById('recordPatient').value,
+                wang: document.getElementById('tcmWang').value,
+                wen: document.getElementById('tcmWen').value,
+                wen2: document.getElementById('tcmWen2').value,
+                qie: document.getElementById('tcmQie').value,
+                diagnosis: document.getElementById('tcmDiagnosis').value,
+                treatment: document.getElementById('tcmTreatment').value,
+                herbs: document.getElementById('tcmHerbs').value,
+                advice: document.getElementById('tcmAdvice').value,
+                date: new Date().toLocaleDateString('zh-CN'),
+                doctor: currentUser.name
+            };
+            if (!r.patient) { alert('请选择患者'); return; }
+            
+            if (editingRecordId) {
+                const idx = records.findIndex(x => x.id === editingRecordId);
+                records[idx] = r;
+            } else {
+                records.push(r);
+            }
+            saveData();
+            closeModal('recordModal');
+            renderRecords();
+            updateStats();
+            alert('✅ 病例保存成功！');
+        }
+
+        function renderRecords() {
+            document.getElementById('recordList').innerHTML = records.map(r => `
+                <tr>
+                    <td>${r.id}</td>
+                    <td>${r.patient}</td>
+                    <td>${r.diagnosis}</td>
+                    <td>${r.herbs ? r.herbs.substring(0, 30) + '...' : '-'}</td>
+                    <td>${r.date}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="openRecordModal('${r.id}')">✏️</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}')">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteRecord(id) {
+            if (confirm('确定删除此病例？')) {
+                records = records.filter(r => r.id !== id);
+                saveData();
+                renderRecords();
+                updateStats();
+            }
+        }
+
+        // ========== 方剂功能 ==========
+        let editingPrescId = null;
+
+        function openPrescriptionModal(id = null) {
+            editingPrescId = id;
+            if (id) {
+                const p = prescriptions.find(x => x.id === id);
+                document.getElementById('prescName').value = p.name;
+                document.getElementById('prescSource').value = p.source;
+                document.getElementById('prescComposition').value = p.composition;
+                document.getElementById('prescEffect').value = p.effect;
+                document.getElementById('prescIndication').value = p.indication;
+            } else {
+                document.querySelectorAll('#prescriptionModal input, #prescriptionModal textarea').forEach(el => el.value = '');
+            }
+            document.getElementById('prescriptionModal').classList.add('show');
+        }
+
+        function savePrescription() {
+            const p = {
+                id: editingPrescId || 'presc' + Date.now(),
+                name: document.getElementById('prescName').value,
+                source: document.getElementById('prescSource').value,
+                composition: document.getElementById('prescComposition').value,
+                effect: document.getElementById('prescEffect').value,
+                indication: document.getElementById('prescIndication').value
+            };
+            if (!p.name) { alert('请输入方剂名称'); return; }
+            
+            if (editingPrescId) {
+                const idx = prescriptions.findIndex(x => x.id === editingPrescId);
+                prescriptions[idx] = p;
+            } else {
+                prescriptions.push(p);
+            }
+            saveData();
+            closeModal('prescriptionModal');
+            renderPrescriptions();
+            updateStats();
+            alert('✅ 方剂保存成功！');
+        }
+
+        function renderPrescriptions() {
+            document.getElementById('prescriptionList').innerHTML = prescriptions.map(p => `
+                <div class="herb-card" onclick="openPrescriptionModal('${p.id}')">
+                    <h4>💊 ${p.name}</h4>
+                    <p><strong>出处：</strong>${p.source || '-'}</p>
+                    <p><strong>功效：</strong>${p.effect || '-'}</p>
+                    <p style="margin-top:8px;font-size:0.85em;color:var(--primary)">${p.composition?.substring(0, 50) || ''}...</p>
+                </div>
+            `).join('');
+        }
+
+        // ========== 通用功能 ==========
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        function updateStats() {
+            const today = new Date().toLocaleDateString('zh-CN');
+            document.getElementById('statPatients').textContent = patients.length;
+            document.getElementById('statToday').textContent = patients.filter(p => p.date === today).length;
+            document.getElementById('statRecords').textContent = records.length;
+            document.getElementById('statPrescriptions').textContent = prescriptions.length;
+            
+            const todayPatients = patients.filter(p => p.date === today);
+            document.getElementById('todayList').innerHTML = todayPatients.length > 0 ? `
+                <table class="table">
+                    <thead><tr><th>单号</th><th>姓名</th><th>症状</th><th>状态</th></tr></thead>
+                    <tbody>${todayPatients.map(p => `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.symptom}</td><td><span class="tag tag-warning">${p.status}</span></td></tr>`).join('')}</tbody>
+                </table>
+            ` : '<div class="empty-state"><div class="icon">📅</div><p>今日暂无挂号</p></div>';
+        }
+
+        function saveSettings() {
+            alert('✅ 设置已保存');
+        }
+
+        function clearAllData() {
+            if (confirm('⚠️ 确定清空所有数据？此操作不可恢复！')) {
+                localStorage.removeItem('tcm_patients');
+                localStorage.removeItem('tcm_records');
+                localStorage.removeItem('tcm_prescriptions');
+                location.reload();
+            }
+        }
+
+        // ========== 初始化 ==========
+        const savedUser = localStorage.getItem('tcm_user');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            showMainApp();
+        }
+    </script>
+</body>
+</html>
